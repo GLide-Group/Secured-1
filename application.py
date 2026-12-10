@@ -15,6 +15,6 @@ welcome = ctk.CTkLabel(master=app, text=f"Welcome to {APP_NAME}", font=("Arial",
 welcome.pack(anchor="nw")
 underwelcome = ctk.CTkLabel(master=app, text="Select an exam to continue")
 underwelcome.pack(anchor="nw")
-button1 = ctk.CTkButton(master=app, text="Its Rainy taco")
+button1 = ctk.CTkButton(master=app, text="Import Exams")
 button1.pack(anchor="center")
 app.mainloop()
