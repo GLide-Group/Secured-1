@@ -153,3 +153,56 @@ def list_attempts(exam_id=None):
             "ORDER BY id DESC").fetchall()
     conn.close()
     return rows
+# ------------- Statistics -------------
+def get_exam_stats(exam_id):
+    """آمار یک آزمون: تعداد سوال، تعداد شرکت‌کننده، میانگین، بهترین"""
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT COUNT(*), COALESCE(AVG(score*100.0/total),0), "
+        "COALESCE(MAX(score*100.0/total),0) "
+        "FROM attempts WHERE exam_id=?", (exam_id,)).fetchone()
+    qcount = conn.execute(
+        "SELECT COUNT(*) FROM questions WHERE exam_id=?", (exam_id,)).fetchone()[0]
+    conn.close()
+    attempts, avg, best = row
+    return {
+        "questions": qcount,
+        "attempts": attempts,
+        "avg_score": round(avg, 1),
+        "best_score": round(best, 1),
+    }
+
+
+def get_leaderboard(exam_id=None, limit=50):
+    """بهترین نمرات؛ اگر exam_id داده شود فقط همان آزمون"""
+    conn = get_connection()
+    if exam_id:
+        rows = conn.execute(
+            "SELECT username, score, total, "
+            "ROUND(score*100.0/total,1) AS pct, taken_at "
+            "FROM attempts WHERE exam_id=? ORDER BY pct DESC, taken_at ASC LIMIT ?",
+            (exam_id, limit)).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT username, score, total, "
+            "ROUND(score*100.0/total,1) AS pct, taken_at "
+            "FROM attempts ORDER BY pct DESC, taken_at ASC LIMIT ?",
+            (limit,)).fetchall()
+    conn.close()
+    return rows
+
+
+def export_attempts_csv(path):
+    """خروجی CSV از همه نمرات"""
+    import csv
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT a.id, e.title, a.username, a.score, a.total, a.taken_at "
+        "FROM attempts a JOIN exams e ON e.id=a.exam_id "
+        "ORDER BY a.id").fetchall()
+    conn.close()
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "exam_title", "username", "score", "total", "taken_at"])
+        w.writerows(rows)
+    return len(rows)
