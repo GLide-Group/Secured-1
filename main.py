@@ -1,15 +1,44 @@
+import os
+import sys
+import random
 import customtkinter as ctk
 from tkinter import messagebox, simpledialog, filedialog
-import random
-import time
+
+# Pillow برای لود آیکون
+try:
+    from PIL import Image, ImageTk
+    HAS_PIL = True
+except ImportError:
+    HAS_PIL = False
+
 import database as db
 import share
-import os
 
 APP_NAME = "FastMoon"
 APP_VERSION = "DEV-0.3.0"
 
 
+# ============================================================
+# مسیر منابع (هم برای اجرای معمولی هم exe)
+# ============================================================
+def resource_path(relative_path):
+    try:
+        base_path = sys._MEIPASS  # داخل exe PyInstaller
+    except AttributeError:
+        base_path = os.path.abspath(".")
+    return os.path.join(base_path, relative_path)
+
+
+# ============================================================
+# تنظیمات اولیه CustomTkinter
+# ============================================================
+ctk.set_appearance_mode("light")
+ctk.set_default_color_theme("green")
+
+
+# ============================================================
+# کلاس اصلی برنامه
+# ============================================================
 class FastMoonApp(ctk.CTk):
     def __init__(self):
         super().__init__()
@@ -17,20 +46,34 @@ class FastMoonApp(ctk.CTk):
         self.title(f"{APP_NAME} - Exam Builder  ({APP_VERSION})")
         self.current_exam_id = None
         self.dark_mode = False
+        self._icon_ref = None
 
-        ctk.set_appearance_mode("light")
-        ctk.set_default_color_theme("green")
+        # --- اعمال آیکون پنجره ---
+        self._set_icon()
 
         # ===== هدر =====
         header = ctk.CTkFrame(self, corner_radius=0)
         header.pack(fill="x")
 
-        ctk.CTkLabel(header, text=f"🌙 {APP_NAME}",
-                     font=("Arial", 22, "bold")).pack(side="left", padx=20, pady=10)
+        # لوگوی کوچک در هدر (اختیاری)
+        if HAS_PIL:
+            logo_path = resource_path("fastmoon.png")
+            if os.path.exists(logo_path):
+                try:
+                    pil_img = Image.open(logo_path).resize((28, 28))
+                    self._logo_img = ctk.CTkImage(
+                        light_image=pil_img, dark_image=pil_img, size=(28, 28))
+                    ctk.CTkLabel(header, image=self._logo_img, text="").pack(
+                        side="left", padx=(16, 4), pady=10)
+                except Exception as e:
+                    print("Logo load failed:", e)
+
+        ctk.CTkLabel(header, text=f"{APP_NAME}",
+                     font=("Arial", 22, "bold")).pack(side="left", padx=(0, 20), pady=10)
 
         ctk.CTkButton(header, text="📥 Import", width=100,
                       command=self.open_import_dialog).pack(side="right", padx=6, pady=10)
-        ctk.CTkButton(header, text="🏆 Leaderboard", width=120,
+        ctk.CTkButton(header, text="🏆 Leaderboard", width=130,
                       command=self.open_leaderboard).pack(side="right", padx=6, pady=10)
         ctk.CTkButton(header, text="🌓 Theme", width=90,
                       command=self.toggle_theme).pack(side="right", padx=6, pady=10)
@@ -39,7 +82,7 @@ class FastMoonApp(ctk.CTk):
         body = ctk.CTkFrame(self)
         body.pack(fill="both", expand=True, padx=10, pady=10)
 
-        # --- چپ: لیست آزمون‌ها + جستجو ---
+        # --- چپ: لیست آزمون‌ها ---
         left = ctk.CTkFrame(body, width=320)
         left.pack(side="left", fill="y", padx=(0, 10))
         left.pack_propagate(False)
@@ -72,7 +115,6 @@ class FastMoonApp(ctk.CTk):
         self.stats_label = ctk.CTkLabel(right, text="", text_color="#1f6aa5")
         self.stats_label.pack(anchor="w", padx=10, pady=(4, 0))
 
-        # دکمه‌های اکشن
         rowbtns = ctk.CTkFrame(right)
         rowbtns.pack(fill="x", padx=10, pady=6)
         ctk.CTkButton(rowbtns, text="🔗 Share",
@@ -123,6 +165,20 @@ class FastMoonApp(ctk.CTk):
         self.q_frame.pack(fill="both", expand=True, padx=10, pady=(0, 10))
 
         self.refresh_exam_list()
+
+    # =================== Icon ===================
+    def _set_icon(self):
+        icon_png = resource_path("fastmoon.png")
+        icon_ico = resource_path("fastmoon.ico")
+        try:
+            if HAS_PIL and os.path.exists(icon_png):
+                img = ImageTk.PhotoImage(Image.open(icon_png).resize((64, 64)))
+                self.iconphoto(True, img)
+                self._icon_ref = img
+            elif os.path.exists(icon_ico):
+                self.iconbitmap(icon_ico)
+        except Exception as e:
+            print("Icon set failed:", e)
 
     # =================== Theme ===================
     def toggle_theme(self):
@@ -256,7 +312,6 @@ class FastMoonApp(ctk.CTk):
         payload_qs = [{"text": t, "a": a, "b": b, "c": c, "d": d, "correct": k}
                       for _, t, a, b, c, d, k in qs]
 
-        # گزینه رمزنگاری
         enc = messagebox.askyesno(
             "Encrypt?", "Encrypt correct answers in the shared code?\n"
                        "(Recommended for real exams)")
@@ -319,7 +374,6 @@ class FastMoonApp(ctk.CTk):
         if not qs:
             messagebox.showwarning("Warning", "This exam has no questions"); return
 
-        # تنظیمات
         dlg = ctk.CTkToplevel(self)
         dlg.title("Start Exam"); dlg.geometry("380x280"); dlg.grab_set()
 
@@ -400,7 +454,7 @@ class FastMoonApp(ctk.CTk):
 
 
 # ============================================================
-# ExamRunner with timer + shuffle + autosave
+# ExamRunner با تایمر، شفل و ذخیره خودکار
 # ============================================================
 class ExamRunner(ctk.CTkToplevel):
     def __init__(self, master, exam_id, questions, username,
@@ -412,7 +466,6 @@ class ExamRunner(ctk.CTkToplevel):
         self.exam_id = exam_id
         self.username = username
 
-        # shuffle سوالات
         self.questions = list(questions)
         if shuffle_q:
             random.shuffle(self.questions)
@@ -426,7 +479,6 @@ class ExamRunner(ctk.CTkToplevel):
         self.duration_sec = int(dur) * 60
         self.remaining = self.duration_sec
 
-        # هدر
         ctk.CTkLabel(self, text=f"📝 {title}",
                      font=("Arial", 20, "bold")).pack(pady=(12, 2))
 
@@ -465,7 +517,6 @@ class ExamRunner(ctk.CTkToplevel):
                       hover_color="#1b5e20",
                       command=self.finish).pack(side="right")
 
-        # shuffle گزینه‌ها (فقط نمایشی؛ ذخیره با حرف)
         self.option_order = []
         if shuffle_options:
             for q in self.questions:
@@ -478,7 +529,6 @@ class ExamRunner(ctk.CTkToplevel):
         self.render()
         self._tick()
 
-    # ------------- timer -------------
     def _tick(self):
         if self.finished:
             return
@@ -498,7 +548,6 @@ class ExamRunner(ctk.CTkToplevel):
         messagebox.showwarning("Time's up!", "Time is over. Exam will be submitted.")
         self.finish()
 
-    # ------------- render -------------
     def render(self):
         if not self.questions:
             return
@@ -557,7 +606,6 @@ class ExamRunner(ctk.CTkToplevel):
         db.save_attempt(self.exam_id, self.username, score, total)
 
         pct = round(score / total * 100, 1) if total else 0
-        # رتبه
         rows = db.get_leaderboard(self.exam_id, limit=1000)
         rank = next((i for i, r in enumerate(rows, 1)
                      if r[0] == self.username and r[1] == score), None)
