@@ -1,0 +1,43 @@
+html {
+    background: #171717;
+    background: linear-gradient(90deg, rgba(23, 23, 23, 1) 0%, rgba(56, 56, 56, 1) 100%);
+    color: white;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+header {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: space-around;
+    align-items: center;
+    border: 1px solid grey;
+    border-top: 2px solid grey;
+    border-radius: 6px;
+    backdrop-filter: blur(5px);
+
+}
+
+.menu-btn {
+    color: white;
+    padding: 12px;
+    transition-duration: 0.25s;
+    text-decoration: none;
+}
+
+.menu-btn:hover {
+    color: rgb(201, 201, 201);
+    transition-duration: 0.25s;
+    font-size: 17px;
+}
+
+.c2 {
+    /* display: none; */
+    position: fixed;
+    top: -10px;
+    transition-duration: 0.25s;
+}
+
+.box-downer {
+    position: relative;
+}
