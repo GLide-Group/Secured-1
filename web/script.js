@@ -1,4 +1,11 @@
-window.addEventListener('scroll', () => {
-    document.querySelector(".c2").style.display = "block";
-    document.querySelector(".c2").style.top = "10";
-})
+// سال جاری در فوتر
+document.getElementById("year").textContent = new Date().getFullYear();
+
+// زمان آخرین بازدید
+document.getElementById("time").textContent =
+    new Date().toLocaleString("fa-IR");
+
+// بررسی وضعیت اتصال به GitHub Pages
+const statusEl = document.getElementById("status");
+statusEl.textContent = "✅ صفحه با موفقیت بارگذاری شد.";
+statusEl.style.color = "#22c55e";

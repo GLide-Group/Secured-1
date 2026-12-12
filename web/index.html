@@ -1,22 +1,38 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 
 <head>
-    <link rel="stylesheet" href="style.css">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FastMoon</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>صفحه من | GitHub Pages</title>
+    <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
-    <header>
-        <a href="#" class="menu-btn">Home</a>
-        <a href="#" class="menu-btn">Downloads</a>
-        <a href="#" class="menu-btn">About Us</a>
+    <header class="hero">
+        <h1>سلام 👋</h1>
+        <p>این صفحه با <strong>GitHub Actions</strong> روی <strong>GitHub Pages</strong> منتشر شده است.</p>
+        <a class="btn" href="https://github.com" target="_blank" rel="noopener">مشاهده در GitHub</a>
     </header>
-    <header class="c2"></header>
-    <div class="box-downer"></div>
+
+    <main class="container">
+        <section class="card">
+            <h2>درباره این پروژه</h2>
+            <p>این یک صفحه استاتیک ساده است که محتویات پوشه <code>./web</code> را نمایش می‌دهد.</p>
+        </section>
+
+        <section class="card">
+            <h2>وضعیت دیپلوی</h2>
+            <p id="status">در حال بارگذاری...</p>
+            <p class="muted">آخرین بازدید: <span id="time"></span></p>
+        </section>
+    </main>
+
+    <footer>
+        <p>ساخته‌شده با ❤️ — <span id="year"></span></p>
+    </footer>
+
+    <script src="script.js"></script>
 </body>
-<script src="script.js"></script>
 
 </html>
